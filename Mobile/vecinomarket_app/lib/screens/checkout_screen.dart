@@ -177,7 +177,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     try {
       final items = cart.items
-          .map((it) => {'producto_id': it.producto.id, 'cantidad': it.cantidad})
+          .map((it) => it.toCheckoutJson())
           .toList();
 
       final entregas = {
@@ -437,7 +437,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     try {
       final items = cart.items
-          .map((it) => {'producto_id': it.producto.id, 'cantidad': it.cantidad})
+          .map((it) => it.toCheckoutJson())
           .toList();
 
       final entregas = {
@@ -832,7 +832,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   final metodosQR = metodos.where((m) => m['tipo'] == 'QR' || m['tipo'] == 'CUENTA_BANCARIA').toList();
                   final subtotalEmpresa = cart.items
                       .where((it) => it.producto.empresaId == empresa.id)
-                      .fold(0.0, (acc, it) => acc + (it.producto.precioDescuento ?? it.producto.precio) * it.cantidad);
+                      .fold(0.0, (acc, it) => acc + it.subtotal);
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),

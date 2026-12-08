@@ -11,6 +11,8 @@ import 'buyer/buyer_dashboard_screen.dart';
 import 'buyer/buyer_recommendations_screen.dart';
 import 'buyer/buyer_reviews_screen.dart';
 import 'buyer/buyer_store_chatbot_screen.dart';
+import 'buyer/combos_screen.dart';
+import 'buyer/comparador_screen.dart';
 import 'buyer/wishlist_screen.dart';
 import 'chat_screen.dart';
 import 'mis_pedidos_screen.dart';
@@ -352,6 +354,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 titulo: 'Recomendado para ti',
                 subtitulo: 'Productos sugeridos con inteligencia artificial',
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BuyerRecommendationsScreen())),
+              ),
+              _buildMenuOpcion(
+                icon: Icons.layers_outlined,
+                titulo: 'Armar Combos',
+                subtitulo: 'Combina productos permitidos a precio fijo (CU31)',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CombosScreen())),
+              ),
+              _buildMenuOpcion(
+                icon: Icons.compare_arrows_outlined,
+                titulo: 'Comparar Precios y Canasta',
+                subtitulo: 'Compara tiendas cercanas o cotiza tu canasta (CU32)',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ComparadorScreen())),
               ),
               _buildMenuOpcion(
                 icon: Icons.location_on_outlined,

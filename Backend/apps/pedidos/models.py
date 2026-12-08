@@ -24,7 +24,9 @@ class Carrito(BaseModel):
 
 class CarritoItem(models.Model):
     carrito = models.ForeignKey(Carrito, on_delete=models.CASCADE, related_name='items')
-    producto = models.ForeignKey('catalogo.Producto', on_delete=models.CASCADE, related_name='+')
+    producto = models.ForeignKey('catalogo.Producto', on_delete=models.CASCADE, related_name='+', null=True, blank=True)
+    combo = models.ForeignKey('promociones.Combo', on_delete=models.CASCADE, related_name='+', null=True, blank=True)
+    seleccion_combo = models.JSONField(default=list, blank=True)
     cantidad = models.PositiveIntegerField()
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
 
@@ -35,8 +37,14 @@ class CarritoItem(models.Model):
             models.CheckConstraint(check=models.Q(cantidad__gt=0), name='carrito_item_cantidad_gt_0'),
         ]
 
+    @property
+    def nombre_display(self):
+        if self.combo_id:
+            return self.combo.nombre
+        return self.producto.nombre if self.producto_id else 'Artículo'
+
     def __str__(self):
-        return f'{self.producto.nombre} x{self.cantidad}'
+        return f'{self.nombre_display} x{self.cantidad}'
 
 
 class OrdenCompra(BaseModel):
@@ -165,7 +173,9 @@ class Pedido(BaseModel):
 
 class PedidoItem(models.Model):
     pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name='items')
-    producto = models.ForeignKey('catalogo.Producto', on_delete=models.PROTECT, related_name='+')
+    producto = models.ForeignKey('catalogo.Producto', on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    combo = models.ForeignKey('promociones.Combo', on_delete=models.PROTECT, related_name='+', null=True, blank=True)
+    descripcion_combo = models.CharField(max_length=500, blank=True)
     sucursal_stock = models.ForeignKey(
         'inventario.Sucursal', on_delete=models.PROTECT, related_name='+', null=True, blank=True,
     )
@@ -178,6 +188,34 @@ class PedidoItem(models.Model):
         verbose_name_plural = 'Ítems de pedido'
         constraints = [
             models.CheckConstraint(check=models.Q(cantidad__gt=0), name='pedido_item_cantidad_gt_0'),
+        ]
+
+    @property
+    def nombre_display(self):
+        if self.combo_id:
+            return self.combo.nombre
+        return self.producto.nombre if self.producto_id else 'Artículo'
+
+    def __str__(self):
+        return f'{self.nombre_display} x{self.cantidad}'
+
+
+class PedidoItemComboDetalle(models.Model):
+    """CU31: Desglose de los productos reales elegidos dentro de un Combo
+    para trazabilidad de stock, entregas y devoluciones."""
+
+    pedido_item = models.ForeignKey(PedidoItem, on_delete=models.CASCADE, related_name='combo_detalles')
+    producto = models.ForeignKey('catalogo.Producto', on_delete=models.PROTECT, related_name='+')
+    sucursal_stock = models.ForeignKey(
+        'inventario.Sucursal', on_delete=models.PROTECT, related_name='+', null=True, blank=True,
+    )
+    cantidad = models.PositiveIntegerField()
+
+    class Meta:
+        verbose_name = 'Detalle de combo en pedido'
+        verbose_name_plural = 'Detalles de combos en pedidos'
+        constraints = [
+            models.CheckConstraint(check=models.Q(cantidad__gt=0), name='pedido_combo_det_cantidad_gt_0'),
         ]
 
     def __str__(self):

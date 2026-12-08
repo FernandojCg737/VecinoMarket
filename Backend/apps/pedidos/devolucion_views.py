@@ -106,7 +106,7 @@ class SolicitudDetalleSerializer(SolicitudSerializer):
             pk__in={pk for item in ambiguos for pk in opciones[item.pk]},
         ).values_list('pk', 'nombre'))
         return [
-            {'id': item.pk, 'producto': item.producto.nombre,
+            {'id': item.pk, 'producto': item.nombre_display,
              'opciones': [{'id': pk, 'nombre': nombres[pk]} for pk in opciones[item.pk]]}
             for item in ambiguos
         ]

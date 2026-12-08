@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 from apps.core.models import BaseModel, TenantModel
 
@@ -95,3 +96,24 @@ class CategorizacionIALog(models.Model):
 
     def __str__(self):
         return f'{self.producto.nombre} -> {self.categoria_sugerida}'
+
+
+class HistorialPrecioProducto(models.Model):
+    """CU32: Registra la evolución histórica de precios de cada producto para
+    mostrar la tendencia del último mes en el comparador de precios."""
+
+    producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name='historial_precios')
+    precio = models.DecimalField(max_digits=10, decimal_places=2)
+    precio_descuento = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    precio_efectivo = models.DecimalField(max_digits=10, decimal_places=2)
+    motivo = models.CharField(max_length=80, blank=True, default='Actualización')
+    registrado_en = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = 'Historial de precio'
+        verbose_name_plural = 'Historial de precios'
+        ordering = ('-registrado_en', '-id')
+        indexes = [models.Index(fields=['producto', '-registrado_en'])]
+
+    def __str__(self):
+        return f'{self.producto.nombre}: Bs {self.precio_efectivo} ({self.registrado_en:%Y-%m-%d})'

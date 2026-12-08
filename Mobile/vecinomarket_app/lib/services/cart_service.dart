@@ -3,17 +3,50 @@ import 'package:flutter/foundation.dart';
 import '../models/producto.dart';
 
 class ItemCarrito {
-  ItemCarrito({required this.producto, this.cantidad = 1});
+  ItemCarrito({
+    required this.producto,
+    this.cantidad = 1,
+    String? clave,
+    this.comboId,
+    this.seleccionCombo = const [],
+  }) : clave = clave ?? (comboId != null ? 'combo_$comboId' : 'prod_${producto.id}');
+
+  final String clave;
   final Producto producto;
+  final int? comboId;
+  final List<Map<String, dynamic>> seleccionCombo;
   int cantidad;
 
-  double get precioUnitario => producto.tieneDescuento ? producto.precioDescuento! : producto.precio;
+  bool get esCombo => comboId != null;
+
+  String? get detalleCombo {
+    if (!esCombo || seleccionCombo.isEmpty) return null;
+    return seleccionCombo.map((s) => '${s['nombre']} x${s['cantidad']}').join(', ');
+  }
+
+  double get precioUnitario => esCombo
+      ? producto.precio
+      : (producto.tieneDescuento ? producto.precioDescuento! : producto.precio);
+
   double get subtotal => precioUnitario * cantidad;
+
+  Map<String, dynamic> toCheckoutJson() {
+    if (esCombo) {
+      return {
+        'combo_id': comboId,
+        'seleccion': seleccionCombo,
+        'cantidad': cantidad,
+      };
+    }
+    return {
+      'producto_id': producto.id,
+      'cantidad': cantidad,
+    };
+  }
 }
 
-/// Carrito en memoria por sesión de app, mismo rol que CartContext.jsx en la
-/// web (ahí persiste en localStorage; acá no hace falta para esta primera
-/// versión, se puede agregar con shared_preferences más adelante).
+/// Carrito en memoria por sesión de app con soporte para productos individuales
+/// y combos armables (CU31).
 class CartService extends ChangeNotifier {
   final List<ItemCarrito> _items = [];
   List<ItemCarrito> get items => List.unmodifiable(_items);
@@ -22,18 +55,65 @@ class CartService extends ChangeNotifier {
   double get subtotal => _items.fold(0, (acc, it) => acc + it.subtotal);
 
   void agregar(Producto producto, {int cantidad = 1}) {
-    final existente = _items.where((it) => it.producto.id == producto.id).firstOrNull;
+    final clave = 'prod_${producto.id}';
+    final existente = _items.where((it) => it.clave == clave).firstOrNull;
     if (existente != null) {
       existente.cantidad += cantidad;
     } else {
-      _items.add(ItemCarrito(producto: producto, cantidad: cantidad));
+      _items.add(ItemCarrito(producto: producto, cantidad: cantidad, clave: clave));
+    }
+    notifyListeners();
+  }
+
+  void agregarCombo({
+    required int comboId,
+    required String nombre,
+    required double precioFijo,
+    required int empresaId,
+    required String empresaNombre,
+    String? imagenUrl,
+    required List<Map<String, dynamic>> seleccion,
+    int cantidad = 1,
+  }) {
+    final ordenados = [...seleccion]
+      ..sort((a, b) => (a['producto_id'] as int).compareTo(b['producto_id'] as int));
+    final firma = ordenados.map((s) => '${s['producto_id']}x${s['cantidad']}').join('_');
+    final clave = 'combo_${comboId}_$firma';
+
+    final existente = _items.where((it) => it.clave == clave).firstOrNull;
+    if (existente != null) {
+      existente.cantidad += cantidad;
+    } else {
+      final prodVirtual = Producto(
+        id: -comboId,
+        nombre: nombre,
+        descripcion: 'Combo armable',
+        precio: precioFijo,
+        stock: 999,
+        empresaId: empresaId,
+        empresaNombre: empresaNombre,
+        imagenes: (imagenUrl != null && imagenUrl.isNotEmpty) ? [imagenUrl] : const [],
+      );
+      _items.add(
+        ItemCarrito(
+          producto: prodVirtual,
+          cantidad: cantidad,
+          clave: clave,
+          comboId: comboId,
+          seleccionCombo: ordenados,
+        ),
+      );
     }
     notifyListeners();
   }
 
   void actualizarCantidad(int productoId, int cantidad) {
+    actualizarCantidadPorClave('prod_$productoId', cantidad);
+  }
+
+  void actualizarCantidadPorClave(String clave, int cantidad) {
     if (cantidad < 1) return;
-    final item = _items.where((it) => it.producto.id == productoId).firstOrNull;
+    final item = _items.where((it) => it.clave == clave).firstOrNull;
     if (item != null) {
       item.cantidad = cantidad;
       notifyListeners();
@@ -41,7 +121,11 @@ class CartService extends ChangeNotifier {
   }
 
   void quitar(int productoId) {
-    _items.removeWhere((it) => it.producto.id == productoId);
+    quitarPorClave('prod_$productoId');
+  }
+
+  void quitarPorClave(String clave) {
+    _items.removeWhere((it) => it.clave == clave);
     notifyListeners();
   }
 

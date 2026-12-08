@@ -51,6 +51,10 @@ const MisResenas = lazy(() => import('./pages/MisResenas'));
 const MisTarjetas = lazy(() => import('./pages/MisTarjetas'));
 const Promociones = lazy(() => import('./pages/admin/Promociones'));
 const MisPromociones = lazy(() => import('./pages/empresa/MisPromociones'));
+const Combos = lazy(() => import('./pages/Combos'));
+const MisCombos = lazy(() => import('./pages/empresa/MisCombos'));
+const CombosAdmin = lazy(() => import('./pages/admin/CombosAdmin'));
+const ComparadorPrecios = lazy(() => import('./pages/ComparadorPrecios'));
 const Referidos = lazy(() => import('./pages/admin/Referidos'));
 const MisReferidos = lazy(() => import('./pages/empresa/MisReferidos'));
 const Chat = lazy(() => import('./pages/Chat'));
@@ -137,6 +141,12 @@ function App() {
           <Route path="/mis-tarjetas" element={<MisTarjetas />} />
           <Route path="/admin/promociones" element={<Promociones />} />
           <Route path="/mi-empresa/promociones" element={<MisPromociones />} />
+          <Route path="/combos" element={<Combos />} />
+          <Route path="/combos/:id" element={<Combos />} />
+          <Route path="/mi-empresa/combos" element={<MisCombos />} />
+          <Route path="/admin/combos" element={<CombosAdmin />} />
+          <Route path="/comparar" element={<ComparadorPrecios initialTab="comparar" />} />
+          <Route path="/canasta-barrio" element={<ComparadorPrecios initialTab="canasta" />} />
           <Route path="/admin/referidos" element={<Referidos />} />
           <Route path="/mi-empresa/referidos" element={<MisReferidos />} />
           <Route path="/chat" element={<Chat />} />

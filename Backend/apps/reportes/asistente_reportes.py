@@ -127,7 +127,7 @@ def consultar(intencion, empresa, inicio, fin):
             )
         if intencion == 'producto_mas_vendido':
             ranking = list(
-                PedidoItem.objects.filter(pedido__in=pagados)
+                PedidoItem.objects.filter(pedido__in=pagados, producto__isnull=False)
                 .values('producto_id', 'producto__nombre')
                 .annotate(unidades=Sum('cantidad'), monto=Sum('subtotal'))
                 .order_by('-unidades', 'producto_id')[:2]

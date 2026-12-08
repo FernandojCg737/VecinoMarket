@@ -20,10 +20,12 @@ from apps.core.utils import get_client_ip
 from apps.inventario.models import InventarioSucursal, Sucursal
 from apps.pagos.paypal_client import PaypalError
 from apps.pagos import paypal_client
+from apps.promociones.combos import validar_y_calcular_seleccion_combo
+from apps.promociones.models import Combo
 from apps.usuarios.models import Comprador, Direccion
 from apps.usuarios.permissions import EsAdmin, EsComprador, TienePermisoEmpleado
 
-from .models import Carrito, CarritoItem, Entrega, OrdenCompra, Pago, Pedido, PedidoItem
+from .models import Carrito, CarritoItem, Entrega, OrdenCompra, Pago, Pedido, PedidoItem, PedidoItemComboDetalle
 from .devoluciones import ORDEN_PAGADA
 from .serializers import CarritoDetalleAdminSerializer, EntregaSerializer, PedidoSerializer
 from .stock import _restituir_stock_orden, descontar_stock
@@ -108,13 +110,12 @@ class DetalleCarritoAdminView(generics.RetrieveAPIView):
 
     permission_classes = [EsAdmin]
     serializer_class = CarritoDetalleAdminSerializer
-    queryset = Carrito.objects.select_related('comprador__usuario').prefetch_related('items__producto')
+    queryset = Carrito.objects.select_related('comprador__usuario').prefetch_related('items__producto', 'items__combo__empresa')
 
 
 class SincronizarMiCarritoView(APIView):
-    """CU11: el comprador sincroniza su carrito en vivo con la base de datos,
-    permitiendo que el SuperAdmin/Admin lo monitoree en tiempo real desde /admin/carritos,
-    y que el comprador conserve sus productos entre sesiones (Opción B)."""
+    """CU11 + CU31: el comprador sincroniza su carrito en vivo con la base de datos
+    (productos individuales y combos armados)."""
 
     permission_classes = [EsComprador]
 
@@ -125,30 +126,62 @@ class SincronizarMiCarritoView(APIView):
             return Response({'items': [], 'carrito_id': None})
 
         items = []
-        for it in carrito.items.select_related('producto__empresa').prefetch_related('producto__imagenes').all():
-            first_img = it.producto.imagenes.first()
-            img_url = (first_img.archivo.url if first_img.archivo else first_img.url) if first_img else ''
-            items.append({
-                'id': it.producto.id,
-                'nombre': it.producto.nombre,
-                'precio': float(it.precio_unitario),
-                'imagen': img_url,
-                'empresa': it.producto.empresa.razon_social if it.producto.empresa else '',
-                'empresaId': it.producto.empresa_id,
-                'cantidad': it.cantidad,
-            })
+        qs_items = (
+            carrito.items.select_related('producto__empresa', 'combo__empresa')
+            .prefetch_related('producto__imagenes', 'combo__productos__imagenes')
+            .all()
+        )
+        for it in qs_items:
+            if it.combo_id:
+                img_url = it.combo.imagen_url or ''
+                if not img_url:
+                    first_prod = it.combo.productos.first()
+                    first_img = first_prod.imagenes.first() if first_prod else None
+                    if first_img:
+                        img_url = first_img.url_efectiva
+                det_txt = ', '.join(f'{s.get("nombre", "")} x{s.get("cantidad", 1)}' for s in (it.seleccion_combo or []))
+                items.append({
+                    'id': f'combo-{it.combo.id}-{it.id}',
+                    'tipo': 'combo',
+                    'combo_id': it.combo.id,
+                    'seleccion': it.seleccion_combo or [],
+                    'nombre': it.combo.nombre,
+                    'detalle': det_txt,
+                    'precio': float(it.precio_unitario),
+                    'imagen': img_url,
+                    'empresa': it.combo.empresa.razon_social if it.combo.empresa else '',
+                    'empresaId': it.combo.empresa_id,
+                    'cantidad': it.cantidad,
+                })
+            elif it.producto_id:
+                first_img = it.producto.imagenes.first()
+                img_url = (first_img.archivo.url if first_img.archivo else first_img.url) if first_img else ''
+                items.append({
+                    'id': it.producto.id,
+                    'tipo': 'producto',
+                    'nombre': it.producto.nombre,
+                    'precio': float(it.precio_unitario),
+                    'imagen': img_url,
+                    'empresa': it.producto.empresa.razon_social if it.producto.empresa else '',
+                    'empresaId': it.producto.empresa_id,
+                    'cantidad': it.cantidad,
+                })
         return Response({'items': items, 'carrito_id': carrito.id})
 
     def post(self, request):
         comprador = get_object_or_404(Comprador, usuario=request.user)
         items_data = request.data.get('items', [])
-        p_ids = [it.get('id') or it.get('producto_id') for it in items_data if it.get('id') or it.get('producto_id')]
+        p_ids = [
+            it.get('producto_id') or it.get('id')
+            for it in items_data
+            if not it.get('combo_id') and it.get('tipo') != 'combo' and isinstance(it.get('producto_id') or it.get('id'), int)
+        ]
+        c_ids = [it.get('combo_id') for it in items_data if it.get('combo_id')]
         productos_validos = {p.id: p for p in Producto.objects.filter(id__in=p_ids, estado=Producto.Estado.ACTIVO)}
+        combos_validos = {c.id: c for c in Combo.objects.filter(id__in=c_ids, activo=True, estado=Combo.Estado.ACTIVA)}
 
         with transaction.atomic():
-            if not items_data or not productos_validos:
-                # Si el comprador quitó todos los artículos (carrito vacío),
-                # se elimina el carrito abierto para que no aparezca en tiempo real en el admin
+            if not items_data or (not productos_validos and not combos_validos):
                 Carrito.objects.filter(comprador=comprador, estado=Carrito.Estado.ABIERTO).delete()
                 return Response({'detail': 'Carrito vaciado y eliminado.', 'total_items': 0, 'carrito_id': None})
 
@@ -157,24 +190,35 @@ class SincronizarMiCarritoView(APIView):
                 estado=Carrito.Estado.ABIERTO,
                 defaults={'estado': Carrito.Estado.ABIERTO}
             )
-
-            # Reemplazar los items actuales con los sincronizados
             carrito.items.all().delete()
 
             nuevos_items = []
             for it in items_data:
-                producto_id = it.get('id') or it.get('producto_id')
-                if producto_id in productos_validos:
+                cantidad = int(it.get('cantidad', 1) or 0)
+                if cantidad <= 0:
+                    continue
+                combo_id = it.get('combo_id')
+                if combo_id and combo_id in combos_validos:
+                    combo = combos_validos[combo_id]
+                    nuevos_items.append(CarritoItem(
+                        carrito=carrito,
+                        combo=combo,
+                        seleccion_combo=it.get('seleccion') or [],
+                        cantidad=cantidad,
+                        precio_unitario=combo.precio_fijo,
+                    ))
+                    continue
+
+                producto_id = it.get('producto_id') or it.get('id')
+                if isinstance(producto_id, int) and producto_id in productos_validos:
                     prod = productos_validos[producto_id]
-                    cantidad = int(it.get('cantidad', 1))
                     precio = it.get('precio') or it.get('precio_unitario') or prod.precio_descuento or prod.precio
-                    if cantidad > 0:
-                        nuevos_items.append(CarritoItem(
-                            carrito=carrito,
-                            producto=prod,
-                            cantidad=cantidad,
-                            precio_unitario=Decimal(str(precio)),
-                        ))
+                    nuevos_items.append(CarritoItem(
+                        carrito=carrito,
+                        producto=prod,
+                        cantidad=cantidad,
+                        precio_unitario=Decimal(str(precio)),
+                    ))
 
             if nuevos_items:
                 CarritoItem.objects.bulk_create(nuevos_items)
@@ -196,7 +240,7 @@ class PedidoPagination(PageNumberPagination):
 def _pedidos_queryset():
     return (
         Pedido.objects.select_related('empresa', 'orden_compra__comprador__usuario', 'devolucion')
-        .prefetch_related('items__producto')
+        .prefetch_related('items__producto', 'items__combo', 'items__combo_detalles__producto')
         .order_by('-creado_en')
     )
 
@@ -679,21 +723,60 @@ class IniciarCheckoutView(APIView):
             return Response({'detail': 'El carrito está vacío.'}, status=status.HTTP_400_BAD_REQUEST)
 
         comprador = get_object_or_404(Comprador, usuario=request.user)
-        producto_ids = [it['producto_id'] for it in items]
+        producto_ids = [it['producto_id'] for it in items if it.get('producto_id') and not it.get('combo_id')]
+        combo_ids = [it['combo_id'] for it in items if it.get('combo_id')]
         productos = {p.id: p for p in Producto.objects.select_related('empresa').filter(id__in=producto_ids)}
+        combos = {c.id: c for c in Combo.objects.select_related('empresa').filter(id__in=combo_ids, activo=True, estado=Combo.Estado.ACTIVA)}
 
         por_empresa = {}
-        for it in items:
-            producto = productos.get(it['producto_id'])
-            cantidad = int(it.get('cantidad', 0))
-            if not producto or cantidad <= 0:
-                return Response({'detail': 'Hay un producto inválido en el carrito.'}, status=status.HTTP_400_BAD_REQUEST)
-            if cantidad > _stock_disponible(producto.id):
-                return Response({'detail': f'"{producto.nombre}" no tiene suficiente stock.'}, status=status.HTTP_400_BAD_REQUEST)
+        requerido_por_producto = {}
 
+        for it in items:
+            cantidad = int(it.get('cantidad', 0))
+            if cantidad <= 0:
+                return Response({'detail': 'Hay una cantidad inválida en el carrito.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if it.get('combo_id'):
+                combo = combos.get(it['combo_id'])
+                if not combo:
+                    return Response({'detail': 'Uno de los combos del carrito ya no está disponible.'}, status=status.HTTP_400_BAD_REQUEST)
+                try:
+                    info_combo = validar_y_calcular_seleccion_combo(combo, it.get('seleccion') or [], multiplicador=cantidad)
+                except ValueError as exc:
+                    return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+                for det in info_combo['seleccion']:
+                    pid = det['producto_id']
+                    requerido_por_producto[pid] = requerido_por_producto.get(pid, 0) + (det['cantidad'] * cantidad)
+
+                grupo = por_empresa.setdefault(combo.empresa_id, {'empresa': combo.empresa, 'items': []})
+                grupo['items'].append({
+                    'tipo': 'combo',
+                    'combo': combo,
+                    'seleccion': info_combo['seleccion'],
+                    'cantidad': cantidad,
+                    'precio_unitario': combo.precio_fijo,
+                })
+                continue
+
+            producto = productos.get(it.get('producto_id'))
+            if not producto:
+                return Response({'detail': 'Hay un producto inválido en el carrito.'}, status=status.HTTP_400_BAD_REQUEST)
+            requerido_por_producto[producto.id] = requerido_por_producto.get(producto.id, 0) + cantidad
             precio_unitario = producto.precio_descuento if producto.precio_descuento else producto.precio
             grupo = por_empresa.setdefault(producto.empresa_id, {'empresa': producto.empresa, 'items': []})
-            grupo['items'].append({'producto': producto, 'cantidad': cantidad, 'precio_unitario': precio_unitario})
+            grupo['items'].append({
+                'tipo': 'producto',
+                'producto': producto,
+                'cantidad': cantidad,
+                'precio_unitario': precio_unitario,
+            })
+
+        # Validación de stock acumulado considerando productos sueltos + productos dentro de combos
+        for pid, req_total in requerido_por_producto.items():
+            if req_total > _stock_disponible(pid):
+                nombre_p = Producto.objects.filter(pk=pid).values_list('nombre', flat=True).first() or f'#{pid}'
+                return Response({'detail': f'"{nombre_p}" no tiene suficiente stock para completar tu pedido.'}, status=status.HTTP_400_BAD_REQUEST)
 
         monto_total = sum(
             it['cantidad'] * it['precio_unitario']
@@ -737,19 +820,47 @@ class IniciarCheckoutView(APIView):
                         sucursal_recojo=sucursal, direccion_envio=direccion,
                     )
                     Entrega.objects.create(pedido=pedido, estado=Entrega.Estado.PENDIENTE)
-                    items_pedido = []
-                    for it in sorted(grupo['items'], key=lambda item: item['producto'].pk):
-                        sucursal_stock_id = descontar_stock(
-                            it['producto'].pk, it['cantidad'], sucursal.pk if sucursal else None,
-                        )
-                        if sucursal_stock_id is None:
-                            raise ValueError(f'"{it["producto"].nombre}" ya no tiene suficiente stock.')
-                        items_pedido.append(PedidoItem(
-                            pedido=pedido, producto=it['producto'], cantidad=it['cantidad'],
-                            precio_unitario=it['precio_unitario'], subtotal=it['cantidad'] * it['precio_unitario'],
-                            sucursal_stock_id=sucursal_stock_id,
-                        ))
-                    PedidoItem.objects.bulk_create(items_pedido)
+                    for it in sorted(
+                        grupo['items'],
+                        key=lambda item: (0, item['producto'].pk) if item['tipo'] == 'producto' else (1, item['combo'].pk),
+                    ):
+                        if it['tipo'] == 'combo':
+                            combo = it['combo']
+                            det_texto = ', '.join(f'{s["nombre"]} x{s["cantidad"]}' for s in it['seleccion'])
+                            pi = PedidoItem.objects.create(
+                                pedido=pedido,
+                                combo=combo,
+                                descripcion_combo=det_texto[:500],
+                                cantidad=it['cantidad'],
+                                precio_unitario=it['precio_unitario'],
+                                subtotal=it['cantidad'] * it['precio_unitario'],
+                            )
+                            detalles_crear = []
+                            for s in sorted(it['seleccion'], key=lambda x: x['producto_id']):
+                                qty_real = s['cantidad'] * it['cantidad']
+                                suc_id = descontar_stock(
+                                    s['producto_id'], qty_real, sucursal.pk if sucursal else None,
+                                )
+                                if suc_id is None:
+                                    raise ValueError(f'"{s["nombre"]}" ya no tiene suficiente stock para el combo.')
+                                detalles_crear.append(PedidoItemComboDetalle(
+                                    pedido_item=pi,
+                                    producto_id=s['producto_id'],
+                                    sucursal_stock_id=suc_id,
+                                    cantidad=qty_real,
+                                ))
+                            PedidoItemComboDetalle.objects.bulk_create(detalles_crear)
+                        else:
+                            sucursal_stock_id = descontar_stock(
+                                it['producto'].pk, it['cantidad'], sucursal.pk if sucursal else None,
+                            )
+                            if sucursal_stock_id is None:
+                                raise ValueError(f'"{it["producto"].nombre}" ya no tiene suficiente stock.')
+                            PedidoItem.objects.create(
+                                pedido=pedido, producto=it['producto'], cantidad=it['cantidad'],
+                                precio_unitario=it['precio_unitario'], subtotal=it['cantidad'] * it['precio_unitario'],
+                                sucursal_stock_id=sucursal_stock_id,
+                            )
 
                 if metodo_orden == OrdenCompra.MetodoPago.QR:
                     Pago.objects.create(

@@ -117,7 +117,8 @@ class DescargarFacturaView(APIView):
         for item in pedido.items.all():
             c.drawString(55, y, str(item.cantidad))
             # Truncar descripción si es muy larga
-            desc = item.producto.nombre[:40] + "..." if len(item.producto.nombre) > 40 else item.producto.nombre
+            nombre_linea = item.nombre_display
+            desc = nombre_linea[:40] + "..." if len(nombre_linea) > 40 else nombre_linea
             c.drawString(120, y, desc)
             c.drawString(360, y, f"Bs {item.precio_unitario}")
             c.drawString(480, y, f"Bs {item.subtotal}")

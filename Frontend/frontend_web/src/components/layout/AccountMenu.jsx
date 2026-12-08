@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { User, LogOut, ChevronDown, Wallet, ClipboardList, Truck, MapPin, Receipt, Star, Tag, Users, MessageCircle, Radio, Bot, LayoutDashboard, Sparkles, UserCog, Building2, Boxes, CreditCard, Sliders, Lock, Heart } from 'lucide-react';
+import { User, LogOut, ChevronDown, Wallet, ClipboardList, Truck, MapPin, Receipt, Star, Tag, Users, MessageCircle, Radio, Bot, LayoutDashboard, Sparkles, UserCog, Building2, Boxes, CreditCard, Sliders, Lock, Heart, PackagePlus, Scale } from 'lucide-react';
 import Dropdown from '../ui/Dropdown';
 import AdminMenu from './AdminMenu';
 import { useAuth } from '../../context/AuthContext';
@@ -76,6 +76,11 @@ export default function AccountMenu() {
               {tienePermisoEmpleado(usuario, 'gestionar_promociones') && (
                 <Link to="/mi-empresa/promociones" className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
                   <Tag size={16} /> Promociones
+                </Link>
+              )}
+              {tienePermisoEmpleado(usuario, 'gestionar_promociones') && (
+                <Link to="/mi-empresa/combos" className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <PackagePlus size={16} /> Combos armables
                 </Link>
               )}
               {tienePermisoEmpleado(usuario, 'gestionar_promociones') && (
@@ -160,6 +165,12 @@ export default function AccountMenu() {
               </Link>
               <Link to="/recomendados" className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
                 <Sparkles size={16} /> Recomendado para ti
+              </Link>
+              <Link to="/combos" className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
+                <PackagePlus size={16} /> Armar combos
+              </Link>
+              <Link to="/comparar" className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
+                <Scale size={16} /> Comparar y Canasta
               </Link>
               <Link to="/mis-direcciones" className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
                 <MapPin size={16} /> Mis direcciones

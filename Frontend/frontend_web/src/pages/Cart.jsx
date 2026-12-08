@@ -50,10 +50,23 @@ export default function Cart() {
             <div key={item.id} className="flex gap-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
               <img src={item.imagen} alt={item.nombre} className="h-20 w-20 rounded-lg object-cover" />
               <div className="flex-1">
-                <span className="text-xs font-semibold text-green-600 dark:text-green-400">{item.empresa}</span>
-                <Link to={`/productos/${item.id}`} className="block font-medium text-gray-800 dark:text-gray-200 hover:text-brand-600 dark:hover:text-brand-400">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-green-600 dark:text-green-400">{item.empresa}</span>
+                  {item.tipo === 'combo' && (
+                    <span className="rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                      Combo armable
+                    </span>
+                  )}
+                </div>
+                <Link
+                  to={item.tipo === 'combo' ? `/combos/${item.combo_id}` : `/productos/${item.id}`}
+                  className="block font-medium text-gray-800 dark:text-gray-200 hover:text-brand-600 dark:hover:text-brand-400"
+                >
                   {item.nombre}
                 </Link>
+                {item.tipo === 'combo' && item.detalle && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.detalle}</p>
+                )}
                 <span className="text-sm font-bold text-gray-900 dark:text-gray-100">{formatearPrecio(item.precio)}</span>
               </div>
               <div className="flex flex-col items-end justify-between">

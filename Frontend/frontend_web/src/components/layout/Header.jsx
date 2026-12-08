@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Search, Menu as MenuIcon, X, Radio, Heart } from 'lucide-react';
+import { ShoppingCart, Search, Menu as MenuIcon, X, Radio, Heart, PackagePlus, Scale } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -100,6 +100,22 @@ export default function Header() {
             className="hidden md:flex shrink-0 items-center gap-1.5 rounded-full bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700"
           >
             <Radio size={14} className="animate-pulse" /> LIVE
+          </Link>
+
+          <Link
+            to="/combos"
+            className="hidden lg:flex shrink-0 items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/60"
+            title="CU31: Armar Combos"
+          >
+            <PackagePlus size={14} /> Combos
+          </Link>
+
+          <Link
+            to="/comparar"
+            className="hidden lg:flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-900/60"
+            title="CU32: Comparar Precios y Canasta del Barrio"
+          >
+            <Scale size={14} /> Comparar
           </Link>
 
           {/* Buscador: inline solo en desktop, en mobile pasa a su propia fila abajo */}

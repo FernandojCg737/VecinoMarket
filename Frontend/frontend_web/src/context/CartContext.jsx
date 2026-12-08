@@ -111,6 +111,50 @@ export function CartProvider({ children }) {
     return true;
   }
 
+  function agregarComboAlCarrito(combo, seleccion, ahorroBs = 0, cantidad = 1) {
+    if (!usuario) {
+      pedirLogin('Para agregar combos a tu carrito de compras, necesitas iniciar sesión con tu cuenta de comprador.');
+      return false;
+    }
+    if (!esComprador(usuario)) {
+      pedirLogin('Tu sesión actual no es de tipo comprador. Ingresa con una cuenta de comprador para armar y comprar combos.');
+      return false;
+    }
+    const firma = [...seleccion]
+      .sort((a, b) => a.producto_id - b.producto_id)
+      .map((s) => `${s.producto_id}x${s.cantidad}`)
+      .join('_');
+    const itemId = `combo-${combo.id}-${firma}`;
+    const detalle = seleccion.map((s) => `${s.nombre} x${s.cantidad}`).join(', ');
+
+    setItems((prev) => {
+      const existente = prev.find((it) => it.id === itemId);
+      if (existente) {
+        return prev.map((it) =>
+          it.id === itemId ? { ...it, cantidad: it.cantidad + cantidad } : it
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: itemId,
+          tipo: 'combo',
+          combo_id: combo.id,
+          seleccion,
+          detalle,
+          nombre: combo.nombre,
+          precio: Number(combo.precio_fijo),
+          ahorro: Number(ahorroBs || 0),
+          imagen: combo.imagen_efectiva || '/logo.png',
+          empresa: combo.empresa_nombre || '',
+          empresaId: combo.empresa,
+          cantidad,
+        },
+      ];
+    });
+    return true;
+  }
+
   function actualizarCantidad(id, cantidad) {
     if (!usuario || !esComprador(usuario)) return;
     if (cantidad < 1) return;
@@ -149,6 +193,7 @@ export function CartProvider({ children }) {
       value={{
         items: itemsVisibles,
         agregarAlCarrito,
+        agregarComboAlCarrito,
         actualizarCantidad,
         quitarDelCarrito,
         vaciarCarrito,

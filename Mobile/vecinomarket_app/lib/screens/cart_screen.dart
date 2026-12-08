@@ -65,41 +65,72 @@ class CartScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(item.producto.empresaNombre, style: const TextStyle(fontSize: 11, color: Colors.green)),
-                                    Text(item.producto.nombre, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                    Text('Bs ${item.precioUnitario}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      IconButton(
-                                        iconSize: 18,
-                                        icon: const Icon(Icons.remove_circle_outline),
-                                        onPressed: () => cart.actualizarCantidad(item.producto.id, item.cantidad - 1),
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              item.producto.empresaNombre,
+                                              style: const TextStyle(fontSize: 11, color: Colors.green),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          if (item.esCombo) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.amber.shade100,
+                                                borderRadius: BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                'Combo',
+                                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
-                                      Text('${item.cantidad}'),
-                                      IconButton(
-                                        iconSize: 18,
-                                        icon: const Icon(Icons.add_circle_outline),
-                                        onPressed: () => cart.actualizarCantidad(item.producto.id, item.cantidad + 1),
-                                      ),
+                                      Text(item.producto.nombre, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                      if (item.detalleCombo != null)
+                                        Text(
+                                          item.detalleCombo!,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                        ),
+                                      Text('Bs ${item.precioUnitario.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold)),
                                     ],
                                   ),
-                                  IconButton(
-                                    iconSize: 18,
-                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                    onPressed: () => cart.quitar(item.producto.id),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                Column(
+                                  children: [
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          iconSize: 18,
+                                          icon: const Icon(Icons.remove_circle_outline),
+                                          onPressed: () => cart.actualizarCantidadPorClave(item.clave, item.cantidad - 1),
+                                        ),
+                                        Text('${item.cantidad}'),
+                                        IconButton(
+                                          iconSize: 18,
+                                          icon: const Icon(Icons.add_circle_outline),
+                                          onPressed: () => cart.actualizarCantidadPorClave(item.clave, item.cantidad + 1),
+                                        ),
+                                      ],
+                                    ),
+                                    IconButton(
+                                      iconSize: 18,
+                                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                      onPressed: () => cart.quitarPorClave(item.clave),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),

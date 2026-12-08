@@ -17,6 +17,7 @@ from .views import (
     SugerirCategoriaMiProductoView,
     SugerirCategoriaProductoView,
 )
+from .comparador import CanastaBarrioView, CompararProductosView
 
 urlpatterns = [
     path('categorias/', ListaCategoriasView.as_view(), name='catalogo-categorias'),
@@ -46,4 +47,8 @@ urlpatterns = [
 
     # CU08: sugerencia de categoría por visión artificial
     path('admin/productos/<int:producto_id>/sugerir-categoria/', SugerirCategoriaProductoView.as_view(), name='admin-producto-sugerir-categoria'),
+
+    # CU32: Comparar Precios y Canasta del Barrio
+    path('comparar/', CompararProductosView.as_view(), name='catalogo-comparar'),
+    path('canasta-barrio/', CanastaBarrioView.as_view(), name='catalogo-canasta-barrio'),
 ]

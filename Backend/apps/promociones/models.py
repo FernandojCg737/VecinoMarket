@@ -130,3 +130,46 @@ class ComentarioLive(BaseModel):
 
     def __str__(self):
         return f'{self.usuario.nombre}: {self.texto[:30]}'
+
+
+class Combo(TenantModel):
+    """CU31: Armar Combos — la empresa define un combo con precio fijo y cupo
+    exacto (cantidad_requerida), eligiendo qué productos participan para que
+    el comprador los combine libremente."""
+
+    class Estado(models.TextChoices):
+        ACTIVA = 'ACTIVA', 'Activo'
+        INACTIVA = 'INACTIVA', 'Inactivo'
+        FINALIZADA = 'FINALIZADA', 'Finalizado'
+
+    nombre = models.CharField(max_length=120)
+    descripcion = models.CharField(max_length=500, blank=True)
+    precio_fijo = models.DecimalField(max_digits=10, decimal_places=2)
+    cantidad_requerida = models.PositiveIntegerField(default=2)
+    imagen_url = models.URLField(max_length=255, blank=True)
+    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVA)
+    productos = models.ManyToManyField(
+        'catalogo.Producto', through='ComboProducto', related_name='combos'
+    )
+
+    class Meta:
+        verbose_name = 'Combo'
+        verbose_name_plural = 'Combos'
+        ordering = ('-creado_en',)
+        constraints = [
+            models.CheckConstraint(check=models.Q(precio_fijo__gt=0), name='combo_precio_fijo_gt_0'),
+            models.CheckConstraint(check=models.Q(cantidad_requerida__gte=2), name='combo_cantidad_gte_2'),
+        ]
+
+    def __str__(self):
+        return f'{self.nombre} ({self.cantidad_requerida}x Bs {self.precio_fijo})'
+
+
+class ComboProducto(models.Model):
+    combo = models.ForeignKey(Combo, on_delete=models.CASCADE, related_name='items_permitidos')
+    producto = models.ForeignKey('catalogo.Producto', on_delete=models.CASCADE, related_name='combos_permitidos')
+
+    class Meta:
+        verbose_name = 'Producto permitido en combo'
+        verbose_name_plural = 'Productos permitidos en combos'
+        unique_together = ('combo', 'producto')

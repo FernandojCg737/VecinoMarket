@@ -9,6 +9,8 @@ import '../services/notificacion_service.dart';
 import '../services/theme_service.dart';
 import '../services/wishlist_service.dart';
 import 'auth_screen.dart';
+import 'buyer/combos_screen.dart';
+import 'buyer/comparador_screen.dart';
 import 'buyer/wishlist_screen.dart';
 import 'cart_screen.dart';
 import 'live_commerce_screen.dart';
@@ -249,6 +251,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CombosScreen())),
+                    icon: const Icon(Icons.layers_outlined, size: 16),
+                    label: const Text('Armar Combos', style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ComparadorScreen())),
+                    icon: const Icon(Icons.compare_arrows, size: 16),
+                    label: const Text('Comparar / Canasta', style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {

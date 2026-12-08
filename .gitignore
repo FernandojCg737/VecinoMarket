@@ -48,3 +48,6 @@ Documentacion/*.pdf
 ~$*.docx
 *.ldb
 *.eap
+
+# Configuracion local de Claude Code
+.claude/settings.local.json

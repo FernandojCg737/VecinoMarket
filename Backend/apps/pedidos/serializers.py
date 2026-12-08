@@ -4,13 +4,26 @@ from .models import Carrito, CarritoItem, Entrega, Pedido, PedidoItem
 
 
 class CarritoItemSerializer(serializers.ModelSerializer):
-    producto_nombre = serializers.CharField(source='producto.nombre', read_only=True)
-    empresa_nombre = serializers.CharField(source='producto.empresa.razon_social', read_only=True)
+    producto_nombre = serializers.SerializerMethodField()
+    empresa_nombre = serializers.SerializerMethodField()
     subtotal = serializers.SerializerMethodField()
 
     class Meta:
         model = CarritoItem
-        fields = ['id', 'producto', 'producto_nombre', 'empresa_nombre', 'cantidad', 'precio_unitario', 'subtotal']
+        fields = ['id', 'producto', 'combo', 'seleccion_combo', 'producto_nombre', 'empresa_nombre', 'cantidad', 'precio_unitario', 'subtotal']
+
+    def get_producto_nombre(self, obj):
+        if obj.combo_id:
+            detalles = ', '.join(f'{d.get("nombre", "")} x{d.get("cantidad", 1)}' for d in (obj.seleccion_combo or []))
+            return f'Combo: {obj.combo.nombre}' + (f' ({detalles})' if detalles else '')
+        return obj.producto.nombre if obj.producto_id else 'Artículo'
+
+    def get_empresa_nombre(self, obj):
+        if obj.combo_id and obj.combo.empresa:
+            return obj.combo.empresa.razon_social
+        if obj.producto_id and obj.producto.empresa:
+            return obj.producto.empresa.razon_social
+        return ''
 
     def get_subtotal(self, obj):
         return obj.cantidad * obj.precio_unitario
@@ -35,11 +48,28 @@ class CarritoDetalleAdminSerializer(serializers.ModelSerializer):
 
 
 class PedidoItemSerializer(serializers.ModelSerializer):
-    producto_nombre = serializers.CharField(source='producto.nombre', read_only=True)
+    producto_nombre = serializers.SerializerMethodField()
+    combo_detalles = serializers.SerializerMethodField()
 
     class Meta:
         model = PedidoItem
-        fields = ['id', 'producto', 'producto_nombre', 'cantidad', 'precio_unitario', 'subtotal']
+        fields = [
+            'id', 'producto', 'combo', 'descripcion_combo', 'combo_detalles',
+            'producto_nombre', 'cantidad', 'precio_unitario', 'subtotal',
+        ]
+
+    def get_producto_nombre(self, obj):
+        if obj.combo_id:
+            return f'Combo: {obj.combo.nombre}' + (f' ({obj.descripcion_combo})' if obj.descripcion_combo else '')
+        return obj.producto.nombre if obj.producto_id else 'Artículo'
+
+    def get_combo_detalles(self, obj):
+        if not obj.combo_id:
+            return []
+        return [
+            {'producto_id': d.producto_id, 'nombre': d.producto.nombre, 'cantidad': d.cantidad}
+            for d in obj.combo_detalles.select_related('producto').all()
+        ]
 
 
 class PedidoSerializer(serializers.ModelSerializer):

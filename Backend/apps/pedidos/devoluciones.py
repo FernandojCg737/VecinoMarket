@@ -180,7 +180,7 @@ def destinos_restitucion(pedido, seleccion):
         ids = opciones[item.pk]
         destino = ids[0] if len(ids) == 1 else seleccion.get(str(item.pk))
         if destino not in ids:
-            raise ValidationError({'sucursales': f'Indica la sucursal de origen de {item.producto.nombre}.'})
+            raise ValidationError({'sucursales': f'Indica la sucursal de origen de {item.nombre_display}.'})
         destinos[str(item.pk)] = destino
         if item.sucursal_stock_id is None:
             item.sucursal_stock_id = destino

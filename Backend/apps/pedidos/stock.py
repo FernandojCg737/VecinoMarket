@@ -21,18 +21,28 @@ def descontar_stock(producto_id, cantidad, sucursal_id=None):
 
 
 def sucursales_restitucion(pedido):
-    items = list(pedido.items.order_by('producto_id', 'id'))
+    items = list(pedido.items.prefetch_related('combo_detalles').order_by('id'))
     opciones = {}
     for item in items:
-        origen = item.sucursal_stock_id or pedido.sucursal_recojo_id
+        if item.combo_id and not item.producto_id:
+            # Los combos devuelven stock por sus líneas hijas en combo_detalles
+            detalles = list(item.combo_detalles.all())
+            prod_id_ref = detalles[0].producto_id if detalles else None
+            origen = (detalles[0].sucursal_stock_id if detalles else None) or pedido.sucursal_recojo_id
+        else:
+            prod_id_ref = item.producto_id
+            origen = item.sucursal_stock_id or pedido.sucursal_recojo_id
+
         if origen:
             opciones[item.pk] = list(Sucursal.objects.filter(
                 pk=origen, empresa_id=pedido.empresa_id,
             ).values_list('id', flat=True))
-        else:
+        elif prod_id_ref:
             opciones[item.pk] = list(Sucursal.objects.filter(empresa_id=pedido.empresa_id).filter(
-                Q(inventarios__producto_id=item.producto_id) | Q(estado=Sucursal.Estado.ACTIVA),
+                Q(inventarios__producto_id=prod_id_ref) | Q(estado=Sucursal.Estado.ACTIVA),
             ).distinct().order_by('id').values_list('id', flat=True))
+        else:
+            opciones[item.pk] = []
     return items, opciones
 
 
@@ -42,6 +52,23 @@ def _restituir_stock_orden(orden, *, pedido=None, sucursales=None):
     for actual in pedidos:
         items, opciones = sucursales_restitucion(actual)
         for item in items:
+            if item.combo_id and not item.producto_id:
+                for det in item.combo_detalles.all():
+                    suc_id = det.sucursal_stock_id or actual.sucursal_recojo_id
+                    if not suc_id:
+                        ids = opciones.get(item.pk, [])
+                        suc_id = (sucursales or {}).get(str(item.pk)) or (ids[0] if ids else None)
+                    if not suc_id:
+                        continue
+                    registro, _ = InventarioSucursal.objects.get_or_create(
+                        producto_id=det.producto_id, sucursal_id=suc_id,
+                    )
+                    InventarioSucursal.objects.filter(pk=registro.pk).update(
+                        cantidad_disponible=F('cantidad_disponible') + det.cantidad,
+                        actualizado_en=timezone.now(),
+                    )
+                continue
+
             ids = opciones[item.pk]
             sucursal_id = (sucursales or {}).get(str(item.pk))
             if not sucursal_id:

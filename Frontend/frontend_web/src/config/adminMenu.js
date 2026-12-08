@@ -167,6 +167,20 @@ export const GRUPOS_ADMIN = [
         implementado: true,
         descripcion: 'Supervisión multi-tenant de productos guardados por compradores en lista de deseos y alertas de rebajas.',
       },
+      {
+        cu: 'CU31',
+        titulo: 'Armar Combos',
+        to: '/admin/combos',
+        implementado: true,
+        descripcion: 'Supervisión de combos armables con precio fijo y cupo definidos por cada empresa.',
+      },
+      {
+        cu: 'CU32',
+        titulo: 'Comparar Precios y Canasta del Barrio',
+        to: '/comparar',
+        implementado: true,
+        descripcion: 'Comparador lado a lado entre tiendas cercanas (PostGIS, stock, reputación, historial 30d) y canasta completa.',
+      },
     ],
   },
   {

@@ -89,7 +89,11 @@ export default function Checkout() {
   function payloadCheckout() {
     const e = entregasRef.current;
     return {
-      items: items.map((it) => ({ producto_id: it.id, cantidad: it.cantidad })),
+      items: items.map((it) =>
+        it.tipo === 'combo'
+          ? { combo_id: it.combo_id, seleccion: it.seleccion || [], cantidad: it.cantidad }
+          : { producto_id: it.id, cantidad: it.cantidad }
+      ),
       entregas: Object.fromEntries(
         Object.entries(e).map(([empresaId, cfg]) => [
           empresaId,
