@@ -51,15 +51,15 @@ export default function ProductCard({ producto }) {
         </Link>
         <StarRating rating={producto.rating} resenas={producto.resenas} />
 
-        <div className="mt-auto flex items-end justify-between pt-2">
-          <div>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+          <div className="min-w-0">
             {tieneDescuento ? (
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-bold text-brand-600 dark:text-brand-400">{formatearPrecio(producto.precio_descuento)}</span>
-                <span className="text-xs text-gray-400 dark:text-gray-500 line-through">{formatearPrecio(producto.precio)}</span>
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                <span className="text-base sm:text-lg font-bold text-brand-600 dark:text-brand-400">{formatearPrecio(producto.precio_descuento)}</span>
+                <span className="text-[11px] sm:text-xs text-gray-400 dark:text-gray-500 line-through">{formatearPrecio(producto.precio)}</span>
               </div>
             ) : (
-              <span className="text-lg font-bold text-gray-900 dark:text-gray-100">{formatearPrecio(producto.precio)}</span>
+              <span className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">{formatearPrecio(producto.precio)}</span>
             )}
           </div>
           <button
@@ -69,7 +69,7 @@ export default function ProductCard({ producto }) {
               e.stopPropagation();
               agregarAlCarrito(producto);
             }}
-            className="grid h-9 w-9 place-items-center rounded-full bg-brand-50 dark:bg-gray-800 text-brand-600 dark:text-brand-400 hover:bg-brand-600 hover:text-white transition-colors"
+            className="grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-full bg-brand-50 dark:bg-gray-800 text-brand-600 dark:text-brand-400 hover:bg-brand-600 hover:text-white transition-colors"
             title="Agregar al carrito"
           >
             <ShoppingCart size={16} />

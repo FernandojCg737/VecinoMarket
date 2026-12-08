@@ -24,8 +24,14 @@
   --font-sans: 'Segoe UI', system-ui, Roboto, sans-serif;
 }
 
+html,
 body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
   font-family: var(--font-sans);
   color: #1f2023;
   background: #f5f5f3;

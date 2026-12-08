@@ -87,8 +87,49 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Accesos directos CU31 y CU32 */}
+      <section className="mx-auto max-w-7xl px-4 pt-6 sm:pt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          <Link
+            to="/combos"
+            className="flex items-center gap-3.5 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-gray-900 p-4 hover:shadow-md transition"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-white">
+              <Icons.PackagePlus size={22} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100">Armar Combos</h2>
+                <span className="rounded-full bg-amber-200/80 dark:bg-amber-900/60 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:text-amber-200">CU31</span>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                Combina productos permitidos a precio fijo y ahorra en tu carrito.
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/comparar"
+            className="flex items-center gap-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-gray-900 p-4 hover:shadow-md transition"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white">
+              <Icons.Scale size={22} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100">Comparar y Canasta</h2>
+                <span className="rounded-full bg-emerald-200/80 dark:bg-emerald-900/60 px-2 py-0.5 text-[10px] font-bold text-emerald-900 dark:text-emerald-200">CU32</span>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                Compara precios por distancia/reputación y cotiza tu Canasta del Barrio.
+              </p>
+            </div>
+          </Link>
+        </div>
+      </section>
+
       {/* Categorías */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
+      <section className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
         <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 mb-3 sm:mb-4">Comprar por categoría</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
           {categorias.map((cat) => {
@@ -119,7 +160,7 @@ export default function Home() {
               Ver todo
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4">
             {ofertas.map((p) => (
               <ProductCard key={p.id} producto={p} />
             ))}
@@ -135,7 +176,7 @@ export default function Home() {
             Ver todo
           </Link>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4">
           {recienAgregados.map((p) => (
             <ProductCard key={p.id} producto={p} />
           ))}

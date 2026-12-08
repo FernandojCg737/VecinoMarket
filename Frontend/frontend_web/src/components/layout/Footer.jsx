@@ -6,7 +6,7 @@ export default function Footer() {
 
   return (
     <footer className="mt-16 bg-gray-900 text-gray-300">
-      <div className="mx-auto max-w-7xl px-4 py-10 grid grid-cols-2 sm:grid-cols-4 gap-8 text-sm">
+      <div className="mx-auto max-w-7xl px-4 py-10 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8 text-sm">
         <div>
           <h3 className="text-white font-semibold mb-3">VecinoMarket</h3>
           <ul className="space-y-2">
@@ -39,7 +39,7 @@ export default function Footer() {
           <h3 className="text-white font-semibold mb-3">Contacto</h3>
           <ul className="space-y-2">
             <li>La Paz, Bolivia</li>
-            <li>hola@vecinomarket.bo</li>
+            <li className="break-words">hola@vecinomarket.bo</li>
           </ul>
         </div>
       </div>
