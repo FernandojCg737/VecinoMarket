@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from decimal import Decimal
 
@@ -105,10 +106,50 @@ def _resolver_imagen(producto, request):
     return url
 
 
+_VOCAL_REGEX = {
+    'a': '[aáàä]', 'á': '[aáàä]',
+    'e': '[eéèë]', 'é': '[eéèë]',
+    'i': '[iíìï]', 'í': '[iíìï]',
+    'o': '[oóòö]', 'ó': '[oóòö]',
+    'u': '[uúùü]', 'ú': '[uúùü]', 'ü': '[uúùü]',
+}
+
+
+def _patron_palabra_acento_insensible(palabra):
+    return ''.join(_VOCAL_REGEX.get(ch.lower(), re.escape(ch)) for ch in palabra)
+
+
 def _buscar_productos_termino(qs_base, termino):
+    """Busca productos por palabras evitando falsos positivos por subcadenas
+    (ej. que 'Pan' no devuelva 'Pantalones'). Prioriza coincidencia de palabra
+    completa/plural (\m...\M), luego prefijo de palabra (\m...), y solo como
+    último recurso icontains."""
     palabras = [w.strip() for w in termino.split() if len(w.strip()) >= 2]
     if not palabras:
         palabras = [termino.strip()]
+    palabras = [w for w in palabras if w]
+    if not palabras:
+        return qs_base
+
+    # 1. Palabra completa (acepta plural simple -s/-es y tildes opcionales)
+    q_exacta = Q()
+    for p in palabras:
+        pat = _patron_palabra_acento_insensible(p)
+        q_exacta &= Q(nombre__iregex=rf'\m{pat}(s|es)?\M')
+    res_exacta = qs_base.filter(q_exacta)
+    if res_exacta.exists():
+        return res_exacta
+
+    # 2. Prefijo de palabra (ej. al escribir 'pantal' -> 'Pantalones')
+    q_prefijo = Q()
+    for p in palabras:
+        pat = _patron_palabra_acento_insensible(p)
+        q_prefijo &= Q(nombre__iregex=rf'\m{pat}')
+    res_prefijo = qs_base.filter(q_prefijo)
+    if res_prefijo.exists():
+        return res_prefijo
+
+    # 3. Último recurso: coincidencia parcial o por palabra (OR)
     q_and = Q()
     for p in palabras:
         q_and &= Q(nombre__icontains=p)

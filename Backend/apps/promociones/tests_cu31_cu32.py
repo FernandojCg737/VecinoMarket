@@ -131,12 +131,25 @@ class CU31YCU32Tests(TestCase):
         self.assertEqual(len(res_compras.data['results'][0]['items'][0]['combo_detalles']), 2)
 
     def test_cu32_comparador_historial_y_canasta_barrio(self):
+        # Crear un producto cuyo nombre contiene 'Pan' como subcadena ('Pantalones')
+        p_trampa = Producto.objects.create(
+            empresa=self.emp2, categoria=self.cat, nombre='Pantalones Jeans', precio=Decimal('150.00')
+        )
+        InventarioSucursal.objects.create(producto=p_trampa, sucursal=self.suc2, cantidad_disponible=5)
+
         # Cambio de precio dispara señal HistorialPrecioProducto
         self.p1.precio = Decimal('1.80')
         self.p1.save()
         self.assertGreaterEqual(HistorialPrecioProducto.objects.filter(producto=self.p1).count(), 2)
 
         client = APIClient()
+        # Buscar 'Pan' NO debe incluir 'Pantalones Jeans'
+        res_pan = client.get('/api/catalogo/comparar/', {'q': 'Pan'})
+        self.assertEqual(res_pan.status_code, 200)
+        nombres_pan = [r['nombre'] for r in res_pan.data['resultados']]
+        self.assertNotIn('Pantalones Jeans', nombres_pan)
+        self.assertIn('Pan Sarnita', nombres_pan)
+
         res_comp = client.get('/api/catalogo/comparar/', {
             'q': 'Pan Sarnita',
             'lat': '-17.780',
